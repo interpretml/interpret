@@ -503,14 +503,15 @@ class BaseShallowDecisionTree(LocalExplainer, GlobalExplainer, _SKBaseEstimator)
             feature = int(tree_.feature[i])
             threshold = float(tree_.threshold[i])
 
+            if _is_classifier(self):
+                value = [list(map(int, x)) for x in tree_.value[i].tolist()]
+            else:
+                value = [list(map(float, x)) for x in tree_.value[i].tolist()]
             if feature == _tree.TREE_UNDEFINED:
                 feature = None
                 threshold = None
-                value = [list(map(int, x)) for x in tree_.value[i].tolist()]
-            else:
-                value = [list(map(int, x)) for x in tree_.value[i].tolist()]
-                if feature_names is not None:
-                    feature = feature_names[feature]
+            elif feature_names is not None:
+                feature = feature_names[feature]
 
             counter["node"] += 1
             node_id = str(counter["node"])
