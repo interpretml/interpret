@@ -245,8 +245,10 @@ typedef struct _InteractionHandle {
 #define AccelerationFlags_Nvidia    (ACCELERATION_CAST(0x00000001))
 #define AccelerationFlags_AVX2      (ACCELERATION_CAST(0x00000002))
 #define AccelerationFlags_AVX512F   (ACCELERATION_CAST(0x00000004))
+#define AccelerationFlags_NEON      (ACCELERATION_CAST(0x00000008))
 #define AccelerationFlags_IntelSIMD (AccelerationFlags_AVX2 | AccelerationFlags_AVX512F)
-#define AccelerationFlags_SIMD      (AccelerationFlags_IntelSIMD)
+#define AccelerationFlags_ArmSIMD   (AccelerationFlags_NEON)
+#define AccelerationFlags_SIMD      (AccelerationFlags_IntelSIMD | AccelerationFlags_ArmSIMD)
 #define AccelerationFlags_GPU       (AccelerationFlags_Nvidia)
 #define AccelerationFlags_ALL       (ACCELERATION_CAST(~ACCELERATION_CAST(0)))
 

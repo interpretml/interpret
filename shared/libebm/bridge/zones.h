@@ -12,6 +12,8 @@
 #define DEFINED_ZONE_NAME NAMESPACE_CPU
 #elif defined(ZONE_avx2)
 #define DEFINED_ZONE_NAME NAMESPACE_AVX2
+#elif defined(ZONE_neon)
+#define DEFINED_ZONE_NAME NAMESPACE_NEON
 #elif defined(ZONE_avx512f)
 #define DEFINED_ZONE_NAME NAMESPACE_AVX512F
 #elif defined(ZONE_cuda)

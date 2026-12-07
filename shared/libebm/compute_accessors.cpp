@@ -230,6 +230,19 @@ extern ErrorEbm GetObjective(const Config* const pConfig,
       }
 #endif // BRIDGE_AVX2_32
 
+#ifdef BRIDGE_NEON_32
+      if(AccelerationFlags_NEON & zones) {
+         // NEON is part of the AArch64 baseline, so every CPU that runs this build supports it
+         EBM_ASSERT(nullptr != pSIMDObjectiveWrapperOut);
+         LOG_0(Trace_Info, "INFO GetObjective creating NEON SIMD Objective");
+         error = CreateObjective_Neon_32(pConfig, sObjective, sObjectiveEnd, pSIMDObjectiveWrapperOut);
+         if(Error_None != error) {
+            return error;
+         }
+         break;
+      }
+#endif // BRIDGE_NEON_32
+
       LOG_0(Trace_Info, "INFO GetObjective no SIMD option found");
    } while(false);
 

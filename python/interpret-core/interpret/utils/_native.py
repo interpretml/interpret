@@ -67,8 +67,10 @@ class Native:
     AccelerationFlags_Nvidia = 0x00000001
     AccelerationFlags_AVX2 = 0x00000002
     AccelerationFlags_AVX512F = 0x00000004
+    AccelerationFlags_NEON = 0x00000008
     AccelerationFlags_IntelSIMD = AccelerationFlags_AVX2 | AccelerationFlags_AVX512F
-    AccelerationFlags_SIMD = AccelerationFlags_IntelSIMD
+    AccelerationFlags_ArmSIMD = AccelerationFlags_NEON
+    AccelerationFlags_SIMD = AccelerationFlags_IntelSIMD | AccelerationFlags_ArmSIMD
     AccelerationFlags_GPU = AccelerationFlags_Nvidia
     AccelerationFlags_ALL = 0xFFFFFFFF
 
