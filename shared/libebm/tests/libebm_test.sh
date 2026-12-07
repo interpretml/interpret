@@ -602,6 +602,100 @@ if [ "$os_type" = "Linux" ]; then
       fi
    fi
 
+   if [ $debug_arm -eq 1 ]; then
+      ########################## Linux debug|arm
+
+      if [ $existing_debug_arm -eq 0 ]; then 
+         /bin/sh "$root_path_unsanitized/build.sh" -debug_arm $asan
+         ret_code=$?
+         if [ $ret_code -ne 0 ]; then 
+            exit $ret_code
+         fi
+         printf "Done building libebm.so\n"
+      fi
+
+      printf "%s\n" "Compiling libebm_test with $cpp_compiler for Linux debug|arm"
+      obj_path_unsanitized="$tmp_path_unsanitized/gcc/obj/debug/linux/arm/libebm_test"
+      bin_path_unsanitized="$tmp_path_unsanitized/gcc/bin/debug/linux/arm/libebm_test"
+      lib_file_body="ebm_linux_arm_debug"
+      g_log_file_unsanitized="$obj_path_unsanitized/libebm_test_debug_linux_arm_build_log.txt"
+      specific_args="$all_args -O1"
+   
+      g_all_object_files_sanitized=""
+      g_compile_out_full=""
+
+      make_paths "$obj_path_unsanitized" "$bin_path_unsanitized"
+      if [ $use_valgrind -ne 0 ]; then 
+         check_install "$tmp_path_unsanitized" "valgrind"
+      fi
+      compile_directory "$cpp_compiler" "$specific_args" "$src_path_unsanitized" "$obj_path_unsanitized" "$is_asm"
+      link_file "$cpp_compiler" "-l$lib_file_body $link_args $specific_args" "$bin_path_unsanitized" "$bin_file"
+      printf "%s\n" "$g_compile_out_full"
+      printf "%s\n" "$g_compile_out_full" > "$g_log_file_unsanitized"
+
+      cp "$staging_path_unsanitized/lib$lib_file_body.so" "$bin_path_unsanitized/"
+      ret_code=$?
+      if [ $ret_code -ne 0 ]; then 
+         exit $ret_code
+      fi
+      if [ $use_valgrind -eq 0 ]; then 
+         "$bin_path_unsanitized/$bin_file"
+      else
+         valgrind --error-exitcode=99 --leak-check=yes "$bin_path_unsanitized/$bin_file"
+      fi
+      ret_code=$?
+      if [ $ret_code -ne 0 ]; then 
+         exit $ret_code
+      fi
+   fi
+
+   if [ $release_arm -eq 1 ]; then
+      ########################## Linux release|arm
+
+      if [ $existing_release_arm -eq 0 ]; then 
+         /bin/sh "$root_path_unsanitized/build.sh" -release_arm $asan
+         ret_code=$?
+         if [ $ret_code -ne 0 ]; then 
+            exit $ret_code
+         fi
+         printf "Done building libebm.so\n"
+      fi
+
+      printf "%s\n" "Compiling libebm_test with $cpp_compiler for Linux release|arm"
+      obj_path_unsanitized="$tmp_path_unsanitized/gcc/obj/release/linux/arm/libebm_test"
+      bin_path_unsanitized="$tmp_path_unsanitized/gcc/bin/release/linux/arm/libebm_test"
+      lib_file_body="ebm_linux_arm"
+      g_log_file_unsanitized="$obj_path_unsanitized/libebm_test_release_linux_arm_build_log.txt"
+      specific_args="$all_args -DNDEBUG -O1"
+   
+      g_all_object_files_sanitized=""
+      g_compile_out_full=""
+
+      make_paths "$obj_path_unsanitized" "$bin_path_unsanitized"
+      if [ $use_valgrind -ne 0 ]; then 
+         check_install "$tmp_path_unsanitized" "valgrind"
+      fi
+      compile_directory "$cpp_compiler" "$specific_args" "$src_path_unsanitized" "$obj_path_unsanitized" "$is_asm"
+      link_file "$cpp_compiler" "-l$lib_file_body $link_args $specific_args" "$bin_path_unsanitized" "$bin_file"
+      printf "%s\n" "$g_compile_out_full"
+      printf "%s\n" "$g_compile_out_full" > "$g_log_file_unsanitized"
+
+      cp "$staging_path_unsanitized/lib$lib_file_body.so" "$bin_path_unsanitized/"
+      ret_code=$?
+      if [ $ret_code -ne 0 ]; then 
+         exit $ret_code
+      fi
+      if [ $use_valgrind -eq 0 ]; then 
+         "$bin_path_unsanitized/$bin_file"
+      else
+         valgrind --error-exitcode=99 --leak-check=yes "$bin_path_unsanitized/$bin_file"
+      fi
+      ret_code=$?
+      if [ $ret_code -ne 0 ]; then 
+         exit $ret_code
+      fi
+   fi
+
 elif [ "$os_type" = "Darwin" ]; then
    # reference on rpath & install_name: https://www.mikeash.com/pyblog/friday-qa-2009-11-06-linking-and-install-names.html
    # the -l<library> parameter for some reason adds a lib at the start and .dylib at the end
