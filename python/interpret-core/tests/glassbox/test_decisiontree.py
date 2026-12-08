@@ -75,6 +75,43 @@ def test_dt():
     assert global_viz is not None
 
 
+def test_regression_tree_labels():
+    # Issue #711: regression tree diagram labels must show the actual node
+    # means (E[Y]) instead of integer-truncated values.
+    X = np.array([[0.0], [1.0]])
+    y = np.array([-0.5, 1.5])
+    our_dt = RegressionTree(max_depth=1)
+
+    our_dt.fit(X, y)
+
+    assert np.allclose(our_dt.predict(X), y)
+
+    expected = ["E[Y]: 0.5", "E[Y]: -0.5", "E[Y]: 1.5"]
+    nodes = our_dt.explain_global().data(None)["nodes"]
+    labels = [node["data"]["label"].splitlines()[-1] for node in nodes]
+    assert labels == expected
+
+    nodes = our_dt.explain_local(X).data(0)["nodes"]
+    labels = [node["data"]["label"].splitlines()[-1] for node in nodes]
+    assert labels == expected
+
+
+def test_classification_tree_labels():
+    # The classifier diagram keeps integer "# Obs" labels (issue #711 only
+    # changes the regression path).
+    X = np.array([[0.0], [1.0]])
+    our_dt = ClassificationTree(max_depth=1)
+
+    our_dt.fit(X, [0, 1])
+
+    nodes = our_dt.explain_global().data(None)["nodes"]
+    for node in nodes:
+        label = node["data"]["label"].splitlines()[-1]
+        assert label.startswith("# Obs: ")
+        values = label[len("# Obs: ") :].split(", ")
+        assert all("." not in value for value in values)
+
+
 @pytest.fixture
 def skip_sklearn() -> set:
     """Test which we do not adhere to."""
