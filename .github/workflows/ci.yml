@@ -430,6 +430,18 @@ jobs:
             options: "-debug_32"
             existing: ""
             scheduled: "-valgrind"
+          - name: linux_release_arm
+            image: ubuntu-22.04-arm
+            options: "-release_arm"
+            existing: "-existing_release_arm"
+            # no valgrind: under valgrind on arm the exact-fingerprint tests fail on main too
+            scheduled: ""
+          - name: linux_debug_arm
+            image: ubuntu-22.04-arm
+            options: "-debug_arm"
+            existing: "-existing_debug_arm"
+            # no valgrind: under valgrind on arm the exact-fingerprint tests fail on main too
+            scheduled: ""
           - name: mac_release_arm
             image: macos-latest
             options: "-release_arm"
