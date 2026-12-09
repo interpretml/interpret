@@ -43,3 +43,26 @@ def test_partial_dependence_with_string_categories():
         for value in size["names"]
     ]
     np.testing.assert_allclose(size["scores"], expected)
+
+
+def test_partial_dependence_invalid_params():
+    # num_points=0 silently produced an explanation with empty scores, and a
+    # negative or NaN std_coef silently produced inverted or NaN bounds.
+    import pytest
+    from sklearn.ensemble import RandomForestRegressor
+
+    rng = np.random.default_rng(0)
+    X = rng.random((50, 2)) * 10
+    y = X[:, 0] * 2 + X[:, 1]
+    model = RandomForestRegressor(n_estimators=5, random_state=0).fit(X, y)
+
+    for kwargs in [
+        {"num_points": 0},
+        {"num_points": -3},
+        {"num_points": 2.5},
+        {"std_coef": -1.0},
+        {"std_coef": float("nan")},
+        {"std_coef": float("inf")},
+    ]:
+        with pytest.raises(ValueError, match="num_points|std_coef"):
+            PartialDependence(model, X, **kwargs)
