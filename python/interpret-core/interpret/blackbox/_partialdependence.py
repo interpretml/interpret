@@ -101,6 +101,24 @@ class PartialDependence(GlobalExplainer):
             std_coef: Co-efficient for standard deviation.
         """
 
+        if (
+            isinstance(num_points, bool)
+            or not isinstance(num_points, (int, np.integer))
+            or num_points < 1
+        ):
+            raise ValueError(
+                f"num_points must be a positive integer, got {num_points!r}."
+            )
+        if (
+            isinstance(std_coef, bool)
+            or not isinstance(std_coef, (int, float, np.integer, np.floating))
+            or not np.isfinite(std_coef)
+            or std_coef < 0
+        ):
+            raise ValueError(
+                f"std_coef must be a finite non-negative number, got {std_coef!r}."
+            )
+
         data, n_samples = preclean_X(data, feature_names, feature_types)
 
         predict_fn, n_classes, _ = determine_classes(model, data, n_samples)
