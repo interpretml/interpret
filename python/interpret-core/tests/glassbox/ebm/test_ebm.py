@@ -1469,3 +1469,20 @@ def test_quantile_regression_param_validation():
             objective="quantile:alpha=-0.5", n_jobs=1, interactions=0
         )
         ebm.fit(X, y)
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"learning_rate": float("nan")},
+        {"learning_rate": float("inf")},
+        {"validation_size": float("nan")},
+        {"early_stopping_tolerance": float("nan")},
+        {"early_stopping_tolerance": float("inf")},
+    ],
+)
+def test_ebm_rejects_non_finite_params(kwargs):
+    X = np.array([[0.0], [1.0], [2.0], [3.0]])
+    y = np.array([0.0, 1.0, 2.0, 3.0])
+    with pytest.raises(ValueError):
+        ExplainableBoostingRegressor(**kwargs).fit(X, y)

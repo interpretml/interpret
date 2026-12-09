@@ -11,7 +11,7 @@ from contextlib import nullcontext
 from copy import deepcopy
 from functools import partial
 from itertools import combinations, count
-from math import ceil, isnan
+from math import ceil, isfinite, isnan
 from multiprocessing.managers import SharedMemoryManager
 from operator import itemgetter
 from typing import Any, Literal
@@ -593,6 +593,10 @@ class BaseEBM(LocalExplainer, GlobalExplainer, _SKBaseEstimator):
             msg = "validation_size must be an integer or float"
             _log.error(msg)
             raise ValueError(msg)
+        if isnan(self.validation_size):
+            msg = "validation_size cannot be NaN"
+            _log.error(msg)
+            raise ValueError(msg)
         if self.validation_size <= 0:
             if self.validation_size < 0:
                 msg = "validation_size cannot be negative"
@@ -692,6 +696,10 @@ class BaseEBM(LocalExplainer, GlobalExplainer, _SKBaseEstimator):
                 msg = "early_stopping_tolerance must be a float"
                 _log.error(msg)
                 raise ValueError(msg)
+            if not isfinite(self.early_stopping_tolerance):
+                msg = "early_stopping_tolerance must be finite"
+                _log.error(msg)
+                raise ValueError(msg)
 
         if not isinstance(self.learning_rate, int) and not isinstance(
             self.learning_rate, float
@@ -699,7 +707,7 @@ class BaseEBM(LocalExplainer, GlobalExplainer, _SKBaseEstimator):
             msg = "learning_rate must be a float"
             _log.error(msg)
             raise ValueError(msg)
-        if self.learning_rate <= 0:
+        if not isfinite(self.learning_rate) or self.learning_rate <= 0:
             msg = "learning_rate must be a positive number"
             _log.error(msg)
             raise ValueError(msg)
