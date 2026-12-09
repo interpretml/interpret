@@ -116,8 +116,7 @@ class PartialDependence(GlobalExplainer):
             or std_coef < 0
         ):
             raise ValueError(
-                "std_coef must be a finite non-negative number, "
-                f"got {std_coef!r}."
+                f"std_coef must be a finite non-negative number, got {std_coef!r}."
             )
 
         data, n_samples = preclean_X(data, feature_names, feature_types)
