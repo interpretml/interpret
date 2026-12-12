@@ -55,6 +55,8 @@ def _gen_pdp(
     mean = np.mean(ice_lines, axis=0)
     std = np.std(ice_lines, axis=0)
 
+    # A dataset smaller than the ICE sample size cannot be drawn without replacement.
+    num_ice_samples = min(num_ice_samples, ice_lines.shape[0])
     ice_lines = ice_lines[
         np.random.choice(ice_lines.shape[0], num_ice_samples, replace=False), :
     ]
