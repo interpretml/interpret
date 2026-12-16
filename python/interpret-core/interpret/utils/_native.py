@@ -8,6 +8,7 @@ import os
 import platform
 import struct
 import sys
+import sysconfig
 from contextlib import AbstractContextManager
 from math import prod
 
@@ -944,6 +945,10 @@ class Native:
             extension = "_debug" + extension
 
         machine = platform.machine()
+        if plat == "Windows" and sysconfig.get_platform() == "win-amd64":
+            # x64 Python can run under emulation on ARM64 Windows, where
+            # platform.machine() reports the host instead of the process.
+            machine = "AMD64"
 
         bitsize = struct.calcsize("P") * 8
         is_64_bit = bitsize == 64

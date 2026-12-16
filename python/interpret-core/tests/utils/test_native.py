@@ -2,6 +2,8 @@
 # Distributed under the MIT software license
 
 import numpy as np
+import pytest
+from interpret.utils import _native
 from interpret.utils._native import Native
 from scipy.stats import normaltest, shapiro
 
@@ -105,3 +107,39 @@ def test_gaussian_random_number_generator():
 
         assert 0.9 < np.mean(norm_results) < 0.99
         assert 0.9 < np.mean(shapiro_results) < 0.99
+
+
+@pytest.fixture
+def windows_x64_library(monkeypatch, tmp_path):
+    """Fake Windows install that only bundles the x64 library."""
+    package_path = tmp_path / "interpret"
+    (package_path / "utils").mkdir(parents=True)
+    lib_path = package_path / "root" / "bld" / "lib"
+    lib_path.mkdir(parents=True)
+    lib_file = lib_path / "libebm_win_x64.dll"
+    lib_file.touch()
+
+    monkeypatch.setattr(_native, "__file__", str(package_path / "utils" / "_native.py"))
+    monkeypatch.setattr(_native.sys, "base_prefix", str(tmp_path))
+    monkeypatch.setattr(_native.struct, "calcsize", lambda _: 8)
+    monkeypatch.setattr(_native.platform, "system", lambda: "Windows")
+    return lib_file
+
+
+@pytest.mark.parametrize("machine", ["AMD64", "ARM64"])
+def test_ebm_lib_path_windows_x64_python(monkeypatch, windows_x64_library, machine):
+    # x64 Python on ARM64 Windows reports the ARM64 host machine
+    monkeypatch.setattr(_native.platform, "machine", lambda: machine)
+    monkeypatch.setattr(_native.sysconfig, "get_platform", lambda: "win-amd64")
+
+    assert windows_x64_library.samefile(Native._get_ebm_lib_path())
+
+
+@pytest.mark.usefixtures("windows_x64_library")
+def test_ebm_lib_path_windows_arm64_python(monkeypatch):
+    # native ARM64 Python cannot load the x64 library
+    monkeypatch.setattr(_native.platform, "machine", lambda: "ARM64")
+    monkeypatch.setattr(_native.sysconfig, "get_platform", lambda: "win-arm64")
+
+    with pytest.raises(OSError, match="Could not find libebm"):
+        Native._get_ebm_lib_path()
