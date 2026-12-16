@@ -641,9 +641,18 @@ def plot_horizontal_bar(
     if start_zero:
         x_range = [0, np.max(x)]
     else:
-        max_abs_x = np.max(np.abs(x))
         if multiclass:
-            max_abs_x = np.sum(np.array(x), axis=1)
+            # bars are stacked relative to zero, so positives and negatives
+            # accumulate separately within each row
+            arr = np.array(x, dtype=float)
+            max_abs_x = float(
+                max(
+                    np.clip(arr, 0, None).sum(axis=1).max(),
+                    -np.clip(arr, None, 0).sum(axis=1).min(),
+                )
+            )
+        else:
+            max_abs_x = np.max(np.abs(x))
         x_range = [-max_abs_x, max_abs_x]
     layout = {
         "title": title,
