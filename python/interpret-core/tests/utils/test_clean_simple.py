@@ -2,7 +2,7 @@
 # Distributed under the MIT software license
 
 import numpy as np
-from interpret.utils._clean_simple import clean_dimensions
+from interpret.utils._clean_simple import clean_dimensions, typify_classification
 
 
 def test_clean_dimensions_2d():
@@ -88,3 +88,44 @@ def test_shap_kernel_float64_classification_labels():
     assert isinstance(local_data, dict)
     assert "scores" in local_data
     assert "names" in local_data
+
+
+def test_typify_classification_preserves_python_booleans():
+    y_from_list = clean_dimensions([True, False, True], "y")
+    result = typify_classification(y_from_list)
+    assert result.dtype == np.bool_
+    assert np.array_equal(result, np.array([True, False, True], dtype=np.bool_))
+
+    obj_bools = np.array([True, False], dtype=np.object_)
+    result_obj = typify_classification(obj_bools)
+    assert result_obj.dtype == np.bool_
+    assert np.array_equal(result_obj, np.array([True, False], dtype=np.bool_))
+
+    mixed_bools = np.array([True, np.bool_(False)], dtype=np.object_)
+    result_mixed_bools = typify_classification(mixed_bools)
+    assert result_mixed_bools.dtype == np.bool_
+    assert np.array_equal(result_mixed_bools, np.array([True, False], dtype=np.bool_))
+
+
+def test_typify_classification_mixed_bool_and_int_falls_back_to_string():
+    mixed_py = np.array([True, 2], dtype=np.object_)
+    result_py = typify_classification(mixed_py)
+    assert issubclass(result_py.dtype.type, np.str_)
+    assert np.array_equal(result_py, np.array(["True", "2"]))
+
+    mixed_np = np.array([np.bool_(True), 2], dtype=np.object_)
+    result_np = typify_classification(mixed_np)
+    assert issubclass(result_np.dtype.type, np.str_)
+    assert np.array_equal(result_np, np.array(["True", "2"]))
+
+
+def test_typify_classification_object_ints_and_empty():
+    obj_ints = np.array([1, 2, np.int64(3)], dtype=np.object_)
+    result_ints = typify_classification(obj_ints)
+    assert result_ints.dtype == np.int64
+    assert np.array_equal(result_ints, np.array([1, 2, 3], dtype=np.int64))
+
+    empty_obj = np.array([], dtype=np.object_)
+    result_empty = typify_classification(empty_obj)
+    assert result_empty.dtype == np.int64
+    assert result_empty.shape == (0,)

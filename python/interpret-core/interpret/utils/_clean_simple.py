@@ -172,7 +172,7 @@ def clean_dimensions(data, param_name):
             idx = idx + 1
             continue
 
-        if data is not list:
+        if not isinstance(data, list):
             data = list(data)
 
         n_items = len(item)
@@ -251,19 +251,20 @@ def typify_classification(vec):
         dtype = np.bool_
     elif issubclass(vec.dtype.type, np.object_):
         types = set(map(type, vec))
-        if all(
-            issubclass(one_type, int) or issubclass(one_type, np.integer)
+        if types and all(
+            issubclass(one_type, bool) or issubclass(one_type, np.bool_)
+            for one_type in types
+        ):
+            dtype = np.bool_
+        elif all(
+            (issubclass(one_type, int) and not issubclass(one_type, bool))
+            or issubclass(one_type, np.integer)
             for one_type in types
         ):
             # the vec.astype call below can fail if we're passed an unsigned np.uint64
             # array with big values, but we don't want to surprise anyone by converting to
             # strings in that special case, so throw if we're presented this unusual type
             dtype = np.int64
-        elif all(
-            issubclass(one_type, bool) or issubclass(one_type, np.bool_)
-            for one_type in types
-        ):
-            dtype = np.bool_
         else:
             dtype = np.str_
     else:
