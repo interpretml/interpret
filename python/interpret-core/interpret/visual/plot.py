@@ -503,10 +503,15 @@ def plot_bar(data_dict, title="", xtitle="", ytitle=""):
                 if "meta" not in data_dict
                 else data_dict["meta"]["label_names"][i]
             )
+            error_y = (
+                {"type": "data", "array": y_err[:, i], "visible": True}
+                if y_err is not None
+                else None
+            )
             class_bar = go.Bar(
                 x=x,
                 y=y[:, i],
-                error_y={"type": "data", "array": y_err[:, i], "visible": True},
+                error_y=error_y,
                 name=class_name,
             )
             traces.append(class_bar)
