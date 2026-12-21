@@ -2260,9 +2260,7 @@ class BaseEBM(LocalExplainer, GlobalExplainer, _SKBaseEstimator):
 
         mod_weights = remove_last(self.bin_weights_, self.bin_weights_)
         mod_term_scores = remove_last(self.term_scores_, self.bin_weights_)
-        mod_standard_deviations = remove_last(
-            self.standard_deviations_, self.bin_weights_
-        )
+        mod_standard_deviations = remove_last(std_devs, self.bin_weights_)
         for term_idx, feature_idxs in enumerate(self.term_features_):
             mod_term_scores[term_idx] = trim_tensor(
                 mod_term_scores[term_idx], trim_low=[True] * len(feature_idxs)
