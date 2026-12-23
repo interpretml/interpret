@@ -2159,6 +2159,31 @@ class BaseEBM(LocalExplainer, GlobalExplainer, _SKBaseEstimator):
         workbook = self.to_excel_exportable(file)
         workbook.close()
 
+    def to_hist_gradient_boosting(self) -> Any:
+        """Converts the model to an equivalent scikit-learn HistGradientBoosting model.
+
+        Each term becomes one tree that splits on the term's bin cuts and on missing
+        values, so the converted model makes the same predictions as the EBM. Node
+        counts are proportional to the bin weights, so tree tools such as
+        shap.TreeExplainer can compute exact TreeSHAP values, including for
+        interactions.
+
+        Only regression with the identity link and binary classification with the
+        logit link are supported, and all features must be continuous.
+
+        Returns:
+            A HistGradientBoostingRegressor or HistGradientBoostingClassifier that
+            takes numeric data with the features in the order the EBM was fit on.
+            Column names are not checked.
+        """
+        if not hasattr(self, "bins_"):
+            msg = "This model has not been fitted yet. Call 'fit' first."
+            raise _SKNotFittedError(msg)
+
+        from ._ebm_core._hist_gradient_boosting import to_hist_gradient_boosting
+
+        return to_hist_gradient_boosting(self)
+
     def _predict_score(self, X: Any, init_score: Any = None) -> npt.NDArray[np.float64]:
         """Predict scores on provided samples.
 
