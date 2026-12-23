@@ -1,12 +1,16 @@
 # Copyright (c) 2023 The InterpretML Contributors
 # Distributed under the MIT software license
 
+import importlib
+import sys
+
 import numpy as np
 import pytest
 from interpret.glassbox import (
     ExplainableBoostingClassifier,
     ExplainableBoostingRegressor,
 )
+from sklearn.exceptions import NotFittedError
 
 
 def _continuous_data_with_missing(n_samples, seed):
@@ -94,3 +98,16 @@ def test_to_hist_gradient_boosting_unsupported():
     ebm.fit(X, y)
     with pytest.raises(NotImplementedError, match="continuous"):
         ebm.to_hist_gradient_boosting()
+
+
+def test_to_hist_gradient_boosting_not_fitted():
+    with pytest.raises(NotFittedError):
+        ExplainableBoostingRegressor().to_hist_gradient_boosting()
+
+
+def test_to_hist_gradient_boosting_without_sklearn(monkeypatch):
+    module = "interpret.glassbox._ebm_core._hist_gradient_boosting"
+    monkeypatch.setitem(sys.modules, "sklearn.ensemble", None)
+    monkeypatch.delitem(sys.modules, module, raising=False)
+    with pytest.raises(ImportError, match="scikit-learn is required"):
+        importlib.import_module(module)
