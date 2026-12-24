@@ -50,9 +50,11 @@ def link_func(predictions, link, link_param=np.nan):
         return predictions.copy()
     if link == "logit":
         if predictions.ndim == 0:
-            val = predictions
+            # copy since val is modified in-place below
+            val = np.array(predictions, np.float64)
         elif predictions.shape[-1] == 1:
-            val = np.ascontiguousarray(predictions.squeeze(-1))
+            # copy since val is modified in-place below
+            val = np.array(predictions.squeeze(-1), np.float64, order="C")
         elif predictions.shape[-1] == 2:
             predictions = np.ascontiguousarray(predictions)
             val = predictions[..., 1]

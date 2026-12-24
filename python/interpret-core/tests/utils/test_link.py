@@ -320,3 +320,18 @@ def test_inv_link_log():
     )
     result = inv_link(scores, "log")
     np.testing.assert_almost_equal(result, expected)
+
+
+def test_link_func_logit_does_not_modify_predictions():
+    predictions = np.array([[0.75], [0.25]])
+    expected = predictions.copy()
+    result = link_func(predictions, "logit")
+    np.testing.assert_almost_equal(result, [1.0986123, -1.0986123])
+    assert np.all(predictions == expected)
+
+
+def test_link_func_logit_0_does_not_modify_predictions():
+    predictions = np.array(0.75)
+    result = link_func(predictions, "logit")
+    np.testing.assert_almost_equal(result, 1.0986123)
+    assert predictions == 0.75
