@@ -16,6 +16,7 @@ from interpret.glassbox import (
     CallbackAction,
     ExplainableBoostingClassifier,
     ExplainableBoostingRegressor,
+    merge_ebms,
 )
 from interpret.privacy import (
     DPExplainableBoostingClassifier,
@@ -176,14 +177,15 @@ def test_monotonize():
     assert intercept == clf.intercept_
 
 
-def test_ebm_remove_features():
+def test_ebm_remove_features(tmp_path):
     data = synthetic_regression()
     X = data["full"]["X"]
     y = data["full"]["y"]
 
     clf = ExplainableBoostingRegressor(interactions=[(1, 2), (1, 3)])
     clf.fit(X, y)
-    clf.remove_features(["A", 2])
+    control = clf.copy().remove_terms(["A", "C", "B & C"])
+    assert clf.remove_features(["A", 2]) is clf
 
     assert clf.feature_names_in_ == ["B", "D"]
     assert len(clf.histogram_edges_) == 2
@@ -196,12 +198,39 @@ def test_ebm_remove_features():
     assert clf.n_features_in_ == 2
 
     assert clf.term_names_ == ["B", "D", "B & D"]
-    assert len(clf.term_features_) == 3
+    assert clf.term_features_ == [(0,), (1,), (0, 1)]
     assert len(clf.term_scores_) == 3
     assert len(clf.bagged_scores_) == 3
     assert len(clf.bagged_intercept_) == len(clf.bagged_scores_[0])
     assert len(clf.standard_deviations_) == 3
     assert len(clf.bin_weights_) == 3
+
+    reduced = X[["B", "D"]]
+    expected = control.predict(X)
+    np.testing.assert_array_equal(clf.eval_terms(reduced), control.eval_terms(X))
+    np.testing.assert_array_equal(clf.predict(reduced), expected)
+    np.testing.assert_array_equal(
+        clf.explain_local(reduced).data(0)["scores"],
+        control.explain_local(X).data(0)["scores"],
+    )
+    assert clf.explain_global().data()["names"] == clf.term_names_
+
+    path = tmp_path / "reduced.json"
+    clf.to_json(path)
+    restored = ExplainableBoostingRegressor()._from_json(path)
+    np.testing.assert_array_equal(restored.predict(reduced), expected)
+    merged = merge_ebms([clf, restored])
+    np.testing.assert_allclose(merged.predict(reduced), expected, atol=1e-12)
+
+    with pytest.raises(ValueError, match="must all be booleans"):
+        clf.remove_features([False, 1])
+    with pytest.raises(ValueError, match="must be the same length"):
+        clf.remove_features([False])
+
+    clf.remove_features([False, True])
+    assert clf.term_features_ == [(0,)]
+    control.remove_terms(["D", "B & D"])
+    np.testing.assert_array_equal(clf.predict(X[["B"]]), control.predict(X))
 
 
 def test_ebm_sweep():
@@ -222,6 +251,7 @@ def test_ebm_sweep():
     clf.term_scores_[3][1] = 99.0
     clf.term_scores_[4][1, 1] = 99.0
 
+    expected = clf.predict(X)
     clf.sweep(terms=True, bins=True, features=True)
 
     # check that sweeping the features removed feature 'A' which was not used in a term
@@ -242,12 +272,17 @@ def test_ebm_sweep():
 
     # check that sweeping the terms removed the zeroed terms
     assert clf.term_names_ == ["B", "C", "D", "B & C"]
-    assert len(clf.term_features_) == 4
+    assert clf.term_features_ == [(0,), (1,), (2,), (0, 1)]
+    np.testing.assert_array_equal(clf.predict(X.drop(columns="A")), expected)
     assert len(clf.term_scores_) == 4
     assert len(clf.bagged_scores_) == 4
     assert len(clf.bagged_intercept_) == len(clf.bagged_scores_[0])
     assert len(clf.standard_deviations_) == 4
     assert len(clf.bin_weights_) == 4
+
+    clf.sweep(terms=False, bins=False, features=True)
+    assert clf.feature_names_in_ == ["B", "C", "D"]
+    np.testing.assert_array_equal(clf.predict(X.drop(columns="A")), expected)
 
 
 def test_copy():
@@ -1177,6 +1212,8 @@ def test_ebm_remove_terms():
     assert len(clf.bagged_intercept_) == len(clf.bagged_scores_[0])
     assert len(clf.standard_deviations_) == 2
     assert len(clf.bin_weights_) == 2
+
+    assert clf.copy().remove_terms([False, True]).term_names_ == ["B"]
 
 
 def test_ebm_scale():

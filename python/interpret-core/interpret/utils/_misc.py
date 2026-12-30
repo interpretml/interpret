@@ -92,6 +92,8 @@ def clean_indexes(indexes, n_items, names, param_name, attribute_name):
             n_bools += 1
             if v:
                 v = i
+            else:
+                continue
         elif isinstance(v, str):
             if names is None:
                 msg = f"{param_name} cannot be indexed by name since {attribute_name} has been removed."

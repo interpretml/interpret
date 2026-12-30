@@ -2884,7 +2884,8 @@ class BaseEBM(LocalExplainer, GlobalExplainer, _SKBaseEstimator):
         indices) of the following components of ``self``: ``histogram_edges_``,
         ``histogram_weights_``, ``unique_val_counts_``, ``bins_``,
         ``feature_names_in_``, ``feature_types_in_``, and ``feature_bounds_``.
-        Also, any terms that use the features being deleted will be deleted.
+        Terms that use the deleted features are removed, and the feature indices
+        in the remaining ``term_features_`` are updated.
         The following attributes that the caller passed to the \_\_init\_\_ function are
         not modified: ``feature_names``, and ``feature_types``.
 
@@ -2901,9 +2902,10 @@ class BaseEBM(LocalExplainer, GlobalExplainer, _SKBaseEstimator):
                 "This model has not been fitted yet. Call 'fit' first."
             )
 
+        n_features = len(self.bins_)
         drop_features = clean_indexes(
             features,
-            len(self.bins_),
+            n_features,
             getattr(self, "feature_names_in_", None),
             "features",
             "self.feature_names_in_",
@@ -2930,11 +2932,20 @@ class BaseEBM(LocalExplainer, GlobalExplainer, _SKBaseEstimator):
             v for i, v in enumerate(self.feature_types_in_) if i not in drop_features
         ]
 
-        drop_features = list(drop_features)
-        self.unique_val_counts_ = np.delete(self.unique_val_counts_, drop_features)
-        self.feature_bounds_ = np.delete(self.feature_bounds_, drop_features, axis=0)
+        drop_indexes = list(drop_features)
+        self.unique_val_counts_ = np.delete(self.unique_val_counts_, drop_indexes)
+        self.feature_bounds_ = np.delete(self.feature_bounds_, drop_indexes, axis=0)
 
         self.n_features_in_ = len(self.bins_)
+        # Removing a suffix does not shift any surviving feature indices.
+        if drop_features and min(drop_features) < self.n_features_in_:
+            kept_features = (i for i in range(n_features) if i not in drop_features)
+            feature_map = {
+                old_idx: new_idx for new_idx, old_idx in enumerate(kept_features)
+            }
+            self.term_features_ = [
+                tuple(feature_map[idx] for idx in term) for term in self.term_features_
+            ]
 
         return self
 
