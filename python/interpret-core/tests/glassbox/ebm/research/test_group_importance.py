@@ -1,3 +1,4 @@
+import numpy as np
 import pytest
 from interpret.glassbox import (
     ExplainableBoostingClassifier,
@@ -245,3 +246,22 @@ def test_group_importance_multiclass():
 
     ebm = ExplainableBoostingClassifier(interactions=0)
     _check_group_importance(X, y, ebm)
+
+
+def test_group_importance_multiclass_opposite_terms_cancel():
+    data = synthetic_multiclass()
+    X = data["full"]["X"]
+    y = data["full"]["y"]
+
+    ebm = ExplainableBoostingClassifier(interactions=0, outer_bags=1, max_rounds=10)
+    ebm.fit(X, y)
+
+    # two samples, two terms, three classes
+    term_a = np.array([[1.0, -2.0, 0.5], [3.0, 0.0, -1.0]])
+    opposite = np.stack([term_a, -term_a], axis=1)
+    same = np.stack([term_a, term_a], axis=1)
+
+    assert compute_group_importance([0, 1], ebm, X, opposite) == 0.0
+    assert compute_group_importance([0, 1], ebm, X, same) == pytest.approx(
+        2 * np.abs(term_a).mean()
+    )
