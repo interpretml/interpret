@@ -48,19 +48,12 @@ def compute_group_importance(term_list, ebm, X, contributions=None):
         msg = "term_list does not contain any valid terms."
         raise ValueError(msg)
 
-    # For multiclass we take the average of contributions per class
-    # TODO this is consistent to what Interpret is doing but might be changed
-    if hasattr(ebm, "classes_") and len(ebm.classes_) > 2:
-        contributions = np.average(np.abs(contributions), axis=-1)
+    # Add the terms before taking the absolute value, so that opposite contributions
+    # cancel. For multiclass this is done per class, then averaged over the classes
+    # TODO averaging the classes is consistent with term_importances but might be changed
+    group_scores = np.asarray(contributions)[:, term_group_indices].sum(axis=1)
 
-    abs_sum_per_row = np.empty(len(contributions), np.float64)
-    for i in range(len(contributions)):
-        sum = 0.0
-        for j in term_group_indices:
-            sum += contributions[i][j]
-        abs_sum_per_row[i] = abs(sum)
-
-    return np.average(abs_sum_per_row)
+    return np.average(np.abs(group_scores))
 
 
 def _get_group_name(term_list, ebm_term_names):
