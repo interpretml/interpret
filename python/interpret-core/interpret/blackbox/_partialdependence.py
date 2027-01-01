@@ -36,16 +36,24 @@ def _gen_pdp(
     num_ice_samples=10,
 ):
     X_col = X[:, col_idx]
-    if feature_type not in ("nominal", "ordinal"):
+    if feature_type == "continuous":
         # X can be an object array if other features are categorical strings
         X_col = X_col.astype(np.float64)
-    num_uniq_vals = len(np.unique(X_col))
-    if feature_type in ("nominal", "ordinal") or num_uniq_vals <= num_points:
-        grid_points = _unique_grid_points(X_col)
-        values, counts = np.unique(X_col, return_counts=True)
+        # Only the grid and density use observed values. Predict on every row.
+        observed = X_col[~np.isnan(X_col)]
+        if observed.size == 0:
+            msg = f"Feature {col_idx} contains only missing values"
+            raise ValueError(msg)
     else:
-        grid_points = _percentile_grid_points(X_col, num_points=num_points)
-        counts, values = np.histogram(X_col, bins="doane")
+        observed = X_col
+
+    num_uniq_vals = len(np.unique(observed))
+    if feature_type in ("nominal", "ordinal") or num_uniq_vals <= num_points:
+        grid_points = _unique_grid_points(observed)
+        values, counts = np.unique(observed, return_counts=True)
+    else:
+        grid_points = _percentile_grid_points(observed, num_points=num_points)
+        counts, values = np.histogram(observed, bins="doane")
 
     X_mut = X.copy()
     ice_lines = np.zeros((X.shape[0], grid_points.shape[0]))
@@ -70,7 +78,7 @@ def _gen_pdp(
         "upper_bounds": mean + std * std_coef,
         "lower_bounds": mean - std * std_coef,
         "background_scores": ice_lines,
-    }
+    }, num_uniq_vals
 
 
 class PartialDependence(GlobalExplainer):
@@ -94,7 +102,9 @@ class PartialDependence(GlobalExplainer):
 
         Args:
             model: model or prediction function of model (predict_proba for classification or predict for regression)
-            data: Data used to initialize PartialDependence with.
+            data: Data used to initialize PartialDependence. Continuous features
+                may contain missing values if the model accepts them. Only observed
+                values are used to compute grid points and density.
             feature_names: List of feature names.
             feature_types: List of feature types.
             num_points: Number of grid points for the x axis.
@@ -110,8 +120,17 @@ class PartialDependence(GlobalExplainer):
         predict_fn = unify_predict_fn(predict_fn, data, 1 if n_classes == 2 else -1)
 
         data, self.feature_names_in_, self.feature_types_in_ = unify_data(
-            data, n_samples, feature_names, feature_types, False, 0
+            data, n_samples, feature_names, feature_types, missing_data_allowed=True
         )
+
+        # Check before the float conversion so a category named "nan" is not
+        # mistaken for a missing value. unify_data uses NaN even in object arrays.
+        for col_idx, feature_type in enumerate(self.feature_types_in_):
+            if feature_type != "continuous":
+                col = data[:, col_idx]
+                if np.not_equal(col, col).any():
+                    msg = "Only continuous features can contain missing values"
+                    raise ValueError(msg)
 
         # Fortran ordered float data is faster since we go by columns, so use that
         try:
@@ -124,7 +143,7 @@ class PartialDependence(GlobalExplainer):
         unique_val_counts = np.zeros(len(self.feature_names_in_), dtype=np.int64)
         for col_idx, _feature in enumerate(self.feature_names_in_):
             feature_type = self.feature_types_in_[col_idx]
-            pdp = _gen_pdp(
+            pdp, unique_val_counts[col_idx] = _gen_pdp(
                 data,
                 predict_fn,
                 col_idx,
@@ -133,9 +152,6 @@ class PartialDependence(GlobalExplainer):
                 std_coef=std_coef,
             )
             pdps.append(pdp)
-
-            X_col = data[:, col_idx]
-            unique_val_counts[col_idx] = len(np.unique(X_col))
 
         # TODO: we can probably extract the data in pdps_ to be less opaque
         # to this class and construct the JSONable data later
